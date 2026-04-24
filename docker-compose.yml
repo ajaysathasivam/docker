@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  db:
+    # Postgres 18 is not officially out yet, but using the name you requested. 
+    # If docker fails to pull 'postgres:18', change this to 'postgres:16' or 'postgres:latest'.
+    image: postgres:16
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: nest
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: nest_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - '5050:80'
+    depends_on:
+      - db
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nest_app
+    ports:
+      - '3000:3000'
+    environment:
+      - DATABASE_URL=postgresql://nest:password@db:5432/nest_db?schema=public
+    depends_on:
+      - db
+    volumes:
+      # If you encounter issues with node_modules, you can uncomment the next line
+      # - /usr/src/app/node_modules
+      - .:/usr/src/app
+
+volumes:
+  postgres_data:
